@@ -1,0 +1,69 @@
+# MySQL到KWDB迁移工具配置文件
+
+# 输入输出配置
+input:
+  file: ""  # MySQL导出的SQL文件路径
+  encoding: "utf-8"  # 文件编码
+
+output:
+  file: ""  # 输出的KWDB SQL文件路径
+  encoding: "utf-8"  # 输出文件编码
+  
+# KWDB连接配置
+kwdb:
+  kwbase_path: "kwbase"  # kwbase CLI工具路径
+  host: "localhost"      # KWDB服务器地址
+  port: 26257           # KWDB端口
+  database: ""          # 目标数据库名（可选）
+  insecure: true        # 是否使用非安全连接
+
+# 迁移选项
+migration:
+  execute: false        # 是否自动执行生成的SQL
+  batch_size: 1000     # INSERT语句批量大小
+  skip_errors: false   # 是否跳过错误继续执行
+  validate: true       # 是否进行数据一致性验证
+  
+# 数据类型映射自定义
+type_mapping:
+  # MySQL类型 -> KWDB类型
+  "VARCHAR": "STRING"
+  "TEXT": "STRING"
+  "LONGTEXT": "STRING"
+  "MEDIUMTEXT": "STRING"
+  "TINYTEXT": "STRING"
+  "CHAR": "STRING"
+  "INT": "INT"
+  "BIGINT": "INT"
+  "SMALLINT": "INT"
+  "TINYINT": "INT"
+  "DATETIME": "TIMESTAMP"
+  "TIMESTAMP": "TIMESTAMP"
+  "DATE": "DATE"
+  "TIME": "TIME"
+  "DECIMAL": "DECIMAL"
+  "FLOAT": "FLOAT"
+  "DOUBLE": "FLOAT"
+  "BOOLEAN": "BOOL"
+  "TINYINT(1)": "BOOL"
+
+# 语法转换规则
+syntax_rules:
+  # MySQL语法 -> KWDB语法
+  "AUTO_INCREMENT": "DEFAULT unique_rowid()"
+  "ENGINE=InnoDB": ""
+  "DEFAULT CHARSET=utf8": ""
+  "COLLATE=utf8_general_ci": ""
+  "`": ""  # 移除反引号
+
+# 日志配置
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  file: "migration.log"
+  console: true
+
+# 错误处理
+error_handling:
+  continue_on_error: false
+  max_errors: 10
+  error_log: "errors.log"
