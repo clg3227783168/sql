@@ -1,5 +1,0 @@
-sqlparse>=0.4.4
-PyYAML>=6.0
-click>=8.0.0
-colorama>=0.4.4
-tqdm>=4.64.0
