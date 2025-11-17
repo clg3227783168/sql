@@ -1,0 +1,80 @@
+# 大型 SQL 文件（忽略根目录和各个项目目录下的大型 SQL 文件）
+*.sql
+# 但保留测试数据中的小型 SQL 文件
+!mysql-to-kwdb-migrator/tests/sample_data/*.sql
+!mysql-to-kwdb-migrator_new/tests/sample_data/*.sql
+!mysql-to-kwdb-migrator_final/tests/sample_data/*.sql
+!tests/sample_data/*.sql
+
+# 压缩文件
+*.zip
+*.tar.gz
+*.tar
+*.rar
+*.7z
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# 虚拟环境
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# 测试和覆盖率报告
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.pytest_cache/
+.hypothesis/
+
+# 日志文件
+*.log
+
+# 临时文件
+*.tmp
+*.bak
+*.swp
+.cache/
+
+# 报告文件（如果不想提交的话，可以取消注释）
+# reports/
+
+# 视频文件（大文件）
+*.mp4
+*.avi
+*.mov
+*.mkv
+
