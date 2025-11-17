@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mysql-to-kwdb-migrator:
+    build: .
+    container_name: mysql-kwdb-migrator
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./logs:/app/logs
+      - ./config:/app/config
+    environment:
+      - PYTHONPATH=/app
+      - LOG_LEVEL=INFO
+    networks:
+      - migration-network
+    restart: unless-stopped
+    
+  # KWDB测试实例（可选）
+  kwdb:
+    image: kwbasedb/kwbase:latest
+    container_name: kwdb-test
+    ports:
+      - "26257:26257"
+      - "8080:8080"
+    command: start-single-node --insecure --host=0.0.0.0
+    volumes:
+      - kwdb-data:/kwbase/kwbase-data
+    networks:
+      - migration-network
+    restart: unless-stopped
+    
+  # MySQL测试实例（可选）
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-test
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=test123
+      - MYSQL_DATABASE=testdb
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - migration-network
+    restart: unless-stopped
+
+networks:
+  migration-network:
+    driver: bridge
+
+volumes:
+  kwdb-data:
+  mysql-data:
+

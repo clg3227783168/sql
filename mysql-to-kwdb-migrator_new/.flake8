@@ -1,0 +1,16 @@
+[flake8]
+max-line-length = 88
+ignore = F401,F841
+exclude = 
+    .git,
+    __pycache__,
+    .pytest_cache,
+    build,
+    dist,
+    *.egg-info,
+    .venv,
+    venv,
+    reports
+per-file-ignores =
+    # 测试文件可以有更宽松的规则
+    tests/*.py: F401, F841

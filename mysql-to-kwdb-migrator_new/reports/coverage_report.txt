@@ -1,0 +1,14 @@
+Name                        Stmts   Miss  Cover
+-----------------------------------------------
+src/__init__.py                 2      0   100%
+src/converter.py              149     50    66%
+src/parser.py                 199     29    85%
+src/performance.py            226     24    89%
+src/stability.py              189     22    88%
+tests/__init__.py               0      0   100%
+tests/test_converter.py        78      1    99%
+tests/test_parser.py           77      1    99%
+tests/test_performance.py     130      2    98%
+tests/test_stability.py       119      2    98%
+-----------------------------------------------
+TOTAL                        1169    131    89%
