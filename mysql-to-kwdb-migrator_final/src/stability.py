@@ -1,4 +1,4 @@
-# -*- coding: utf - 8 -*-
+# -*- coding: utf-8 -*-
 """
 稳定性增强模块
 提供高并发、资源限制、异常恢复等稳定性功能
@@ -21,9 +21,9 @@ logger = logging.getLogger(__name__)
 @dataclass
 class ResourceMonitor:
     """系统资源监控"""
-    max_memory_mb: int = 1024
+    max_memory_mb: int = 8192
     max_cpu_percent: float = 80.0
-    check_interval: float = 1.0
+    check_interval: float = 5.0
 
     def __post_init__(self):
         self._monitoring = False
@@ -48,10 +48,11 @@ class ResourceMonitor:
         """监控循环"""
         while self._monitoring:
             try:
-                # 检查内存使用
-                memory_mb = psutil.virtual_memory().used / 1024 / 1024
+                # 检查进程内存使用
+                process = psutil.Process()
+                memory_mb = process.memory_info().rss / 1024 / 1024
                 if memory_mb > self.max_memory_mb:
-                    logger.warning(f"内存使用过高: {memory_mb:.1f}MB > {self.max_memory_mb}MB")
+                    logger.warning(f"进程内存使用过高: {memory_mb:.1f}MB > {self.max_memory_mb}MB")
                     gc.collect()  # 强制垃圾回收
 
                 # 检查CPU使用
@@ -272,11 +273,16 @@ class StabilityManager:
                     logger.error(f"批次 {batch_num} 处理失败: {data}")
 
             # 检查资源使用情况，必要时暂停
-            memory_mb = psutil.virtual_memory().used / 1024 / 1024
-            if memory_mb > self.resource_monitor.max_memory_mb * 0.9:
-                logger.info("内存使用接近限制，暂停处理")
-                time.sleep(2.0)
-                gc.collect()
+            if hasattr(psutil, 'Process'):
+                try:
+                    process = psutil.Process()
+                    memory_mb = process.memory_info().rss / 1024 / 1024
+                    if memory_mb > self.resource_monitor.max_memory_mb * 0.9:
+                        logger.info(f"进程内存使用接近限制: {memory_mb:.1f}MB，暂停处理")
+                        time.sleep(1.0)
+                        gc.collect()
+                except Exception:
+                    pass  # 忽略内存监控错误
 
         return results
 

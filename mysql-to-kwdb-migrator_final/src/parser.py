@@ -55,9 +55,9 @@ class MySQLParser:
         self.logger = logging.getLogger(__name__)
         self.statements: List[ParsedStatement] = []
 
-    def parse_file(self, file_path: str, encoding: str = 'utf - 8') -> List[ParsedStatement]:
+    def parse_file(self, file_path: str, encoding: str = 'utf-8') -> List[ParsedStatement]:
         """
-        解析MySQL SQL文件
+        解析MySQL SQL文件 - 使用流式处理减少内存占用
 
         Args:
             file_path: SQL文件路径
@@ -69,13 +69,80 @@ class MySQLParser:
         self.logger.info(f"开始解析SQL文件: {file_path}")
 
         try:
-            with open(file_path, 'r', encoding=encoding) as f:
-                content = f.read()
+            # 使用流式处理大文件
+            import os
+            file_size = os.path.getsize(file_path)
+            if file_size > 100 * 1024 * 1024:  # 100MB以上使用流式处理
+                return self._parse_file_streaming(file_path, encoding)
+            else:
+                with open(file_path, 'r', encoding=encoding) as f:
+                    content = f.read()
+                return self.parse_content(content)
         except Exception as e:
             self.logger.error(f"读取文件失败: {e}")
             raise
 
-        return self.parse_content(content)
+    def _parse_file_streaming(self, file_path: str, encoding: str = 'utf-8') -> List[ParsedStatement]:
+        """
+        流式处理大文件，减少内存占用
+        """
+        self.logger.info(f"使用流式处理解析大文件: {file_path}")
+        
+        buffer = ""
+        statement_buffer = ""
+        paren_count = 0
+        
+        with open(file_path, 'r', encoding=encoding, buffering=8192) as f:
+            while True:
+                chunk = f.read(8192)  # 8KB chunks
+                if not chunk:
+                    break
+                    
+                buffer += chunk
+                
+                # 处理缓冲区中的完整行
+                while '\n' in buffer:
+                    line, buffer = buffer.split('\n', 1)
+                    line = line.strip()
+                    
+                    if not line or line.startswith('--'):
+                        continue
+                        
+                    statement_buffer += line + ' '
+                    
+                    # 简单的SQL语句边界检测
+                    paren_count += line.count('(') - line.count(')')
+                    
+                    if line.endswith(';') and paren_count <= 0:
+                        # 语句结束
+                        stmt_str = statement_buffer.strip()
+                        if stmt_str:
+                            try:
+                                parsed_stmt = self._parse_single_statement(stmt_str)
+                                if parsed_stmt:
+                                    self.statements.append(parsed_stmt)
+                            except Exception as e:
+                                self.logger.warning(f"流式解析语句时出错: {e}")
+                        
+                        statement_buffer = ""
+                        paren_count = 0
+                        
+                        # 定期清理内存
+                        if len(self.statements) % 1000 == 0:
+                            import gc
+                            gc.collect()
+        
+        # 处理最后的语句
+        if statement_buffer.strip():
+            try:
+                parsed_stmt = self._parse_single_statement(statement_buffer.strip())
+                if parsed_stmt:
+                    self.statements.append(parsed_stmt)
+            except Exception as e:
+                self.logger.warning(f"解析最后语句时出错: {e}")
+        
+        self.logger.info(f"流式解析完成，共处理{len(self.statements)}个语句")
+        return self.statements
 
     def parse_content(self, content: str) -> List[ParsedStatement]:
         """
