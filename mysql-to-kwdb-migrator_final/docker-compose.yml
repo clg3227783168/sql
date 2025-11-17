@@ -1,0 +1,116 @@
+version: '3.8'
+
+services:
+  # 主迁移服务
+  mysql-to-kwdb-migrator:
+    build: .
+    container_name: mysql-kwdb-migrator
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./logs:/app/logs
+      - ./config:/app/config
+      - ./reports:/app/reports
+    environment:
+      - PYTHONPATH=/app
+      - MIGRATION_LOG_LEVEL=INFO
+      - MIGRATION_MAX_WORKERS=4
+    networks:
+      - migration-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "./scripts/health_check.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+  
+  # API服务
+  migration-api:
+    build: .
+    container_name: migration-api
+    command: ["api"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+      - ./output:/app/output
+      - ./logs:/app/logs
+      - ./reports:/app/reports
+    environment:
+      - PYTHONPATH=/app
+      - MIGRATION_LOG_LEVEL=INFO
+      - MIGRATION_MAX_WORKERS=4
+    networks:
+      - migration-network
+    restart: unless-stopped
+    depends_on:
+      - mysql-to-kwdb-migrator
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+  
+  # 监控服务
+  migration-monitor:
+    build: .
+    container_name: migration-monitor
+    command: ["monitor"]
+    volumes:
+      - ./logs:/app/logs:ro
+      - ./reports:/app/reports:ro
+    environment:
+      - PYTHONPATH=/app
+    networks:
+      - migration-network
+    restart: unless-stopped
+    depends_on:
+      - mysql-to-kwdb-migrator
+    
+  # KWDB测试实例（可选）
+  kwdb:
+    image: kwbasedb/kwbase:latest
+    container_name: kwdb-test
+    ports:
+      - "26257:26257"
+      - "8080:8080"
+    command: start-single-node --insecure --host=0.0.0.0
+    volumes:
+      - kwdb-data:/kwbase/kwbase-data
+    networks:
+      - migration-network
+    restart: unless-stopped
+    
+  # MySQL测试实例（可选）
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-test
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=test123
+      - MYSQL_DATABASE=testdb
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - migration-network
+    restart: unless-stopped
+
+networks:
+  migration-network:
+    driver: bridge
+
+volumes:
+  kwdb-data:
+  mysql-data:
+
