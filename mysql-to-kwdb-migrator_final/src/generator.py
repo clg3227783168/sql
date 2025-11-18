@@ -101,23 +101,23 @@ class KWDBSQLGenerator:
             if insecure:
                 cmd.append('--insecure')
 
-            cmd.extend([
-                f'--host={host}:{port}',
-                '--file', sql_file_path
-            ])
+            cmd.append(f'--host={host}:{port}')
 
             if database:
                 cmd.extend(['--database', database])
 
-            self.logger.info(f"执行命令: {' '.join(cmd)}")
+            self.logger.info(f"执行命令: {' '.join(cmd)} < {sql_file_path}")
 
-            # 执行命令
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=300  # 5分钟超时
-            )
+            # 打开SQL文件并通过stdin传递给kwbase
+            with open(sql_file_path, 'r', encoding='utf-8') as sql_file:
+                # 执行命令，使用stdin输入重定向
+                result = subprocess.run(
+                    cmd,
+                    stdin=sql_file,
+                    capture_output=True,
+                    text=True,
+                    timeout=300  # 5分钟超时
+                )
 
             success = result.returncode == 0
 
