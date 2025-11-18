@@ -83,9 +83,11 @@ class MySQLToKWDBConverter:
             ConversionRule(r'ENGINE\s*=\s*\w+', ''),
             ConversionRule(r'DEFAULT\s+CHARSET\s*=\s*\w+', ''),
             ConversionRule(r'COLLATE\s*=\s*\w+', ''),
+            ConversionRule(r'COLLATE\s+\w+', ''),  # 匹配列定义中的COLLATE
             ConversionRule(r'CHARACTER\s+SET\s+\w+', ''),
             ConversionRule(r'DEFAULT\s+CHARACTER\s+SET\s+\w+', ''),
             ConversionRule(r'COMMENT\s*=\s*[\'"][^\'"]*[\'"]', ''),
+            ConversionRule(r'COMMENT\s+[\'"][^\'"]*[\'"]', ''),  # 列定义中的COMMENT
             ConversionRule(r'`([^`]+)`', r'\1'),  # 移除反引号
             ConversionRule(r'IF\s+NOT\s+EXISTS', 'IF NOT EXISTS'),
             ConversionRule(r'DROP\s+TABLE\s+IF\s+EXISTS', 'DROP TABLE IF EXISTS'),
